@@ -1,0 +1,268 @@
+<?php 
+
+const CHEQUE_ESPECIAL = 500;
+$clientes = [];
+
+function cadastrarCliente(&$clientes): bool {
+
+    $nome = readline('Informe seu nome: ');
+    $cpf  = readline('Informe seu CPF: ');
+
+    //validar cliente
+    if (isset($clientes[$cpf])) {
+        print('Esse CPF já possui cadastro.\n');
+        return false;
+    }
+
+    $clientes[$cpf] = [
+        'nome' => $nome, 
+        'cpf' => $cpf,
+        'contas' => []
+    ];
+
+    return true;
+}
+
+function cadastrarConta(array &$clientes): bool {
+
+    $cpf = readline("Informe seu CPF:");
+
+    if (!isset($clientes[$cpf])) {
+        print "Cliente não possui cadastro \n";
+        return false;
+    }
+
+    $numConta = rand(10000, 100000);
+
+    $clientes[$cpf]['contas'][$numConta] = [
+        'saldo' => 0,
+        'cheque_especial' => CHEQUE_ESPECIAL,
+        'extrato' => []
+    ];
+
+    print "\nNúmero da conta: $numConta\n";
+    print "Conta criada com sucesso\n";
+    return true;
+
+}
+
+function depositar(array &$clientes){
+    $cpf = readline("Informe seu CPF novamente: ");
+
+    $numConta = readline("Informe o número da conta:");
+
+    $valorDeposito = (float) readline("Informe o valor do depósito: ");
+
+    if ($valorDeposito <= 0) {
+        print "Valor de depósito inválido\n";
+        return false;
+    }
+
+    $clientes[$cpf]['contas'][$numConta]['saldo'] += $valorDeposito;
+
+    $dataHora = date('d/m/Y H:i');
+    $clientes[$cpf]['contas'][$numConta]['extrato'][] = "Depósito de R$ $valorDeposito em $dataHora";
+
+
+    print "Depósito realizado com sucesso\n";
+    return true;
+}
+
+function sacar(array &$clientes){
+    $cpf = readline("Informe seu CPF: ");
+
+    if (!isset($clientes[$cpf])) {
+        print "Cliente não encontrado\n";
+        return false;
+    }
+
+    $numConta = readline("Informe o número da conta: ");
+
+    if (!isset($clientes[$cpf]['contas'][$numConta])) {
+        print "Conta não encontrada\n";
+        return false;
+    }
+
+    $valorSaque = (float) readline("Informe o valor do saque: ");
+
+    if ($valorSaque <= 0) {
+        print "Valor de saque inválido\n";
+        return false;
+    }
+
+    $saldoDisponivel = $clientes[$cpf]['contas'][$numConta]['saldo'] + $clientes[$cpf]['contas'][$numConta]['cheque_especial'];
+
+    if ($valorSaque > $saldoDisponivel) {
+        print "Saldo insuficiente\n";
+        return false;
+    }
+
+    $clientes[$cpf]['contas'][$numConta]['saldo'] -= $valorSaque;
+
+    $dataHora = date('d/m/Y H:i');
+    $clientes[$cpf]['contas'][$numConta]['extrato'][] = "Saque de R$ $valorSaque em $dataHora";
+
+    print "Saque realizado com sucesso\n";
+    return true;
+}
+
+function consultarExtrato(array &$clientes){
+    $cpf = readline("Informe seu CPF: ");
+
+    if (!isset($clientes[$cpf])) {
+        print "Cliente não encontrado\n";
+        return false;
+    }
+
+    $numConta = readline("Informe o número da conta: ");
+
+    if (!isset($clientes[$cpf]['contas'][$numConta])) {
+        print "Conta não encontrada\n";
+        return false;
+    }
+
+    $extrato = $clientes[$cpf]['contas'][$numConta]['extrato'];
+
+    if (empty($extrato)) {
+        print "Nenhuma transação encontrada\n";
+        return false;
+    }
+
+    print "\n =============== EXTRATO ===============\n";
+    print "Cliente: " . $clientes[$cpf]['nome'] . "\n";
+    print "CPF: " . $cpf . "\n";
+    print "Conta: " . $numConta . "\n";
+    print "Saldo: R$ " . number_format($clientes[$cpf]['contas'][$numConta]['saldo'], 2, ',', '.') . "\n";
+    print "==========================================\n";
+
+    foreach ($extrato as $transacao) {
+        print $transacao . "\n";
+    }
+
+    print "==========================================\n";
+    return true;
+}
+
+function consultarSaldo(array &$clientes){
+    $cpf = readline("Informe seu CPF: ");
+
+    if (!isset($clientes[$cpf])) {
+        print "Cliente não encontrado\n";
+        return false;
+    }
+
+    $numConta = readline("Informe o número da conta: ");
+
+    if (!isset($clientes[$cpf]['contas'][$numConta])) {
+        print "Conta não encontrada\n";
+        return false;
+    }
+
+    $saldo = $clientes[$cpf]['contas'][$numConta]['saldo'];
+    $chequeEspecial = $clientes[$cpf]['contas'][$numConta]['cheque_especial'];
+    $saldoDisponivel = $saldo + $chequeEspecial;
+
+    print "\n =============== SALDO ===============\n";
+    print "Cliente: " . $clientes[$cpf]['nome'] . "\n";
+    print "CPF: " . $cpf . "\n";
+    print "Conta: " . $numConta . "\n";
+    print "Saldo: R$ " . number_format($saldo, 2, ',', '.') . "\n";
+    print "Cheque Especial: R$ " . number_format($chequeEspecial, 2, ',', '.') . "\n";
+    print "Saldo Disponível: R$ " . number_format($saldoDisponivel, 2, ',', '.') . "\n";
+    print "====================================\n";
+    return true;
+}
+
+function consultarConta(array &$clientes){
+    $cpf = readline("Informe seu CPF: ");
+
+    if (!isset($clientes[$cpf])) {
+        print "Cliente não encontrado\n";
+        return false;
+    }
+
+    $contas = $clientes[$cpf]['contas'];
+
+    if (empty($contas)) {
+        print "Nenhuma conta encontrada para este cliente\n";
+        return false;
+    }
+
+    print "\n =============== CONTAS DO CLIENTE ===============\n";
+    print "Cliente: " . $clientes[$cpf]['nome'] . "\n";
+    print "CPF: " . $cpf . "\n";
+    print "================================================\n";
+
+    foreach ($contas as $numConta => $dados) {
+        print "Conta: " . $numConta . "\n";
+        print "  Saldo: R$ " . number_format($dados['saldo'], 2, ',', '.') . "\n";
+        print "  Cheque Especial: R$ " . number_format($dados['cheque_especial'], 2, ',', '.') . "\n";
+        print "  Saldo Disponível: R$ " . number_format($dados['saldo'] + $dados['cheque_especial'], 2, ',', '.') . "\n";
+        print "  Transações: " . count($dados['extrato']) . "\n";
+        print "---\n";
+    }
+
+    print "================================================\n";
+    return true;
+}
+
+// MENU PRINCIPAL
+function menu(){
+    print "\n =============== MEU BANCO EM PHP ===============\n";
+    print "1 - cadastrar cliente\n";
+    print "2 - cadastrar conta\n";
+    print "3 - depositar\n";
+    print "4 - sacar\n";
+    print "5 - consultar saldo\n";
+    print "6 - consultar extrato\n";
+    print "7 - Contas\n";
+    print "0 - sair\n";
+
+    print "Escolha uma opção:";
+}
+
+
+//PROGRAMA PRINCIPAL
+while(true){
+
+    menu();
+
+    $opcao = readline();
+
+    switch ($opcao) {
+        case '1':
+            cadastrarCliente($clientes);
+            break;
+        case '2':
+            cadastrarConta($clientes);
+            break;
+        case '3':
+            depositar($clientes);
+            break;
+        
+
+        case '4':
+            sacar($clientes);
+            break;
+
+        case '5':
+            consultarSaldo($clientes);
+            break;
+
+        case '6':
+            consultarExtrato($clientes);
+            break;  
+
+        case '7':
+            consultarConta($clientes);
+            break;
+
+        case '0':
+            print "Obrigado por usar nosso banco";
+            die();
+
+        default:
+            print "Opção inválida";
+            break;
+    }
+}
